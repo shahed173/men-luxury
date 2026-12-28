@@ -414,7 +414,7 @@
 
       modal.style.display = 'flex';
 
-      document.getElementById('livePayForm').onsubmit = e => {
+      document.getElementById('livePayForm').onsubmit = async e => {
         e.preventDefault();
         const name = document.getElementById('payName').value.trim();
         const phone = document.getElementById('payPhone').value.trim();
@@ -429,7 +429,28 @@
           }
         }
 
-        const paid = this.calc().total;
+        const btn = e.target.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        let paid;
+        try {
+          const res = await fetch('/api/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name, phone, address,
+              method: this.method,
+              code: this.promo ? this.promo.code : null,
+              items: this.cart.map(x => ({ id: x.id, qty: x.qty }))
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error('save failed');
+          paid = data.total;
+        } catch (err) {
+          btn.disabled = false;
+          alert('ما قدرنا نحفظ الطلب، جرّب مرة ثانية');
+          return;
+        }
         this.cart = [];
         this.promo = null;
         this.save();
@@ -437,7 +458,7 @@
 
         document.getElementById('livePayCard').innerHTML = `
           <div style="text-align:center; padding:10px;">
-            <h2 style="margin:0 0 8px; color:#15803d;">تم تأكيد الدفع بنجاح ✓</h2>
+            <h2 style="margin:0 0 8px; color:#15803d;">تم استلام طلبك ✓</h2>
             <p style="margin:0 0 6px;"><strong>الاسم:</strong> ${name}</p>
             <p style="margin:0 0 6px;"><strong>رقم التليفون:</strong> ${phone}</p>
             <p style="margin:0 0 6px;"><strong>العنوان:</strong> ${address}</p>
