@@ -36,6 +36,54 @@ app.post('/api/orders', async (req, res) => {
   }
 });
 
+// مساعد الزباين (Gemini). المفتاح من متغير GEMINI_API_KEY
+const SHOP_INFO = `أنت مساعد محل ELEGANCE للأواعي الرجالية. رد باللهجة الأردنية وباختصار.
+احكي بس عن المحل ومنتجاته وتنسيق اللبس، وما تخترع منتجات أو أسعار أو معلومات.
+التوصيل 5 دنانير، ومجاني للطلبات من 50 دينار وفوق. الدفع كاش.
+المنتجات:
+- بدلة توكسيدو ملكية سوداء فاخرة: 240 دينار، مقاسات M, L, XL, XXL
+- بدلة كلاسيكية زرقاء كحلية: 185 دينار، مقاسات S, M, L, XL
+- بدلة رمادية عصرية بنقشة مربعات: 195 دينار، مقاسات M, L, XL
+- بليزر كحلي رسمي بقصة عصرية: 135 دينار، مقاسات S, M, L, XL, XXL
+- قميص أبيض ناصع من القطن المصري: 42 دينار، مقاسات S, M, L, XL, XXL
+- قميص أكسفورد أزرق سماوي: 38 دينار، مقاسات S, M, L, XL
+- قميص كتان بيج صيفي راقٍ: 45 دينار، مقاسات M, L, XL
+- قميص أسود سادة بقصة Slim Fit: 40 دينار، مقاسات S, M, L
+- بنطال تشينو كلاسيكي كحلي: 44 دينار، مقاسات S, M, L, XL, XXL
+- بنطال قماشي رمادي رسمي: 52 دينار، مقاسات M, L, XL, XXL
+- ساعة كلاسيكية رجالية جلد أسود: 150 دينار، مقاسات S, M, L, XL, XXL
+- ساعة كرونوغراف فضية فاخرة: 175 دينار، مقاسات S, M, L, XL, XXL`;
+
+let chatCount = 0;
+setInterval(() => { chatCount = 0; }, 60000);
+
+app.post('/api/chat', async (req, res) => {
+  const messages = Array.isArray(req.body && req.body.messages) ? req.body.messages.slice(-8) : [];
+  if (!messages.length || !process.env.GEMINI_API_KEY) return res.status(400).json({ success: false });
+  if (++chatCount > 12) return res.status(429).json({ success: false });
+  try {
+    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SHOP_INFO }] },
+        contents: messages.map(m => ({
+          role: m.role === 'model' ? 'model' : 'user',
+          parts: [{ text: String(m.text || '').slice(0, 500) }]
+        }))
+      })
+    });
+    const data = await r.json();
+    const reply = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+    if (!r.ok || !reply) throw new Error(`Gemini ${r.status}: ${JSON.stringify(data).slice(0, 300)}`);
+    res.json({ success: true, reply });
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ success: false });
+  }
+});
+
 // صفحة عرض الطلبات، محمية بكلمة سر ADMIN_PASSWORD
 app.get('/orders', async (req, res) => {
   const [, encoded = ''] = (req.headers.authorization || '').split(' ');
