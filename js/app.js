@@ -27,6 +27,11 @@
     { id: 12, name: 'ساعة كرونوغراف فضية فاخرة', cat: 'إكسسوارات', sizes: ['S', 'M', 'L', 'XL', 'XXL'], price: 175, img: 'https://images.unsplash.com/photo-1522312346375-d1a52e2b99b3?auto=format&fit=crop&w=800&q=80', desc: 'تصميم معدني متين يضيف لمسة فخامة لإطلالتك.' }
   ];
 
+  // لونين لكل قطعة: [الاسم، كود اللون]
+  const C = { black:['أسود','#111111'], navy:['كحلي','#1e2a4a'], gray:['رمادي','#8a8f98'], white:['أبيض','#ffffff'], blue:['سماوي','#8ec5e8'], beige:['بيج','#d8c3a0'], brown:['بني','#6b4226'], silver:['فضي','#c9ccd1'] };
+  const COLORS = { 1:['black','navy'], 2:['navy','gray'], 3:['gray','black'], 4:['navy','black'], 5:['white','blue'], 6:['blue','white'], 7:['beige','white'], 8:['black','white'], 9:['navy','beige'], 10:['gray','black'], 11:['black','brown'], 12:['silver','black'] };
+  const colorsOf = id => (COLORS[id] || ['black','white']).map(k => C[k]);
+
   class Store {
     constructor() {
       this.cart = [];
@@ -35,6 +40,7 @@
       this.category = 'all';
       this.size = null;
       this.maxPrice = 350;
+      this.picked = {};
       try { this.cart = JSON.parse(localStorage.getItem('store_cart_v1') || '[]') || []; } catch (_) {}
       try { this.promo = JSON.parse(localStorage.getItem('store_promo_v1') || 'null'); } catch (_) {}
     }
@@ -147,28 +153,69 @@
       } catch (_) {}
     }
 
+    selected() {
+      return this.cart.filter(x => x.sel !== false);
+    }
+
     calc() {
-      const count = this.cart.reduce((s, x) => s + (Number(x.qty) || 1), 0);
-      const sub = this.cart.reduce((s, x) => s + (Number(x.price) || 0) * (Number(x.qty) || 1), 0);
+      const list = this.selected();
+      const count = list.reduce((s, x) => s + (Number(x.qty) || 1), 0);
+      const sub = list.reduce((s, x) => s + (Number(x.price) || 0) * (Number(x.qty) || 1), 0);
       const disc = sub * (this.promo ? Number(this.promo.rate) || 0 : 0);
       const after = Math.max(0, sub - disc);
       const ship = sub === 0 || after >= FREE_SHIPPING_MIN ? 0 : SHIPPING_FEE;
       return { count, sub, disc, ship, total: after + ship };
     }
 
-    add(id) {
+    pickColor(id, i) {
+      this.picked[id] = i;
+      this.drawProducts();
+    }
+
+    add(id, open = true) {
       const p = ITEMS.find(x => Number(x.id) === Number(id));
       if (!p) return;
-      const found = this.cart.find(x => Number(x.id) === Number(p.id));
-      if (found) found.qty += 1;
-      else this.cart.push({ id: p.id, name: p.name, price: p.price, img: p.img, qty: 1 });
+      const color = colorsOf(p.id)[this.picked[p.id] || 0][0];
+      const found = this.cart.find(x => Number(x.id) === Number(p.id) && x.color === color);
+      if (found) { found.qty += 1; found.sel = true; }
+      else this.cart.push({ id: p.id, name: p.name, price: p.price, img: p.img, color, qty: 1, sel: true });
+      this.save();
+      this.drawCart();
+      if (open) this.openCart();
+    }
+
+    buyNow(id) {
+      this.add(id, false);
+      this.openPay();
+    }
+
+    openCart() {
+      document.getElementById('sCart').style.display = 'flex';
+    }
+
+    closeCart() {
+      document.getElementById('sCart').style.display = 'none';
+    }
+
+    toggle(i) {
+      this.cart[i].sel = this.cart[i].sel === false;
       this.save();
       this.drawCart();
     }
 
-    buyNow(id) {
-      this.add(id);
-      this.openPay();
+    toggleAll(on) {
+      this.cart.forEach(x => { x.sel = on; });
+      this.save();
+      this.drawCart();
+    }
+
+    setColor(i, color) {
+      const item = this.cart[i];
+      const twin = this.cart.find(x => x !== item && x.id === item.id && x.color === color);
+      if (twin) { twin.qty += item.qty; this.cart.splice(i, 1); }
+      else item.color = color;
+      this.save();
+      this.drawCart();
     }
 
     qty(i, d) {
@@ -300,6 +347,10 @@
           <div style="font-size:1rem; font-weight:900; color:#0f172a;">${p.name}</div>
           <div style="font-size:0.86rem; color:#475569;">${p.desc}</div>
           <div style="font-size:1.05rem; font-weight:900; color:#0f172a;">${this.money(p.price)}</div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            ${colorsOf(p.id).map((c, i) => `<button type="button" title="${c[0]}" onclick="window.store.pickColor(${p.id}, ${i})" style="width:26px; height:26px; border-radius:50%; cursor:pointer; background:${c[1]}; border:1px solid #94a3b8; outline:${(this.picked[p.id] || 0) === i ? '2px solid #0f172a' : 'none'}; outline-offset:2px;"></button>`).join('')}
+            <span style="font-size:0.82rem; color:#475569;">${colorsOf(p.id)[this.picked[p.id] || 0][0]}</span>
+          </div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:auto;">
             <button type="button" onclick="window.store.buyNow(${p.id})" style="padding:9px; border:none; border-radius:8px; background:#0f172a; color:#fff; font-weight:800; cursor:pointer;">اطلب الآن</button>
             <button type="button" onclick="window.store.add(${p.id})" style="padding:9px; border:1px solid #0f172a; border-radius:8px; background:#fff; color:#0f172a; font-weight:800; cursor:pointer;">أضف للسلة</button>
@@ -309,54 +360,89 @@
     }
 
     drawCart() {
-      const root = this.ensureRoot();
+      this.ensureRoot();
       this.drawProducts();
 
-      let box = document.getElementById('liveCartBox');
+      let box = document.getElementById('sCart');
       if (!box) {
         box = document.createElement('div');
-        box.id = 'liveCartBox';
-        box.style.cssText = 'background:#fff; border:1px solid #cbd5e1; border-radius:14px; padding:16px; margin-top:20px; box-shadow:0 6px 20px rgba(15,23,42,0.06); text-align:right;';
+        box.id = 'sCart';
+        box.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:none; justify-content:flex-end; z-index:99999; direction:rtl; text-align:right;';
+        box.onclick = e => { if (e.target === box) this.closeCart(); };
+        document.body.appendChild(box);
+        const btn = document.getElementById('openCartBtn');
+        if (btn) btn.addEventListener('click', () => this.openCart());
       }
-      root.appendChild(box);
+
+      const allCount = this.cart.reduce((n, x) => n + x.qty, 0);
+      document.querySelectorAll('.cart-badge-count').forEach(el => {
+        el.textContent = allCount;
+        el.style.display = allCount ? '' : 'none';
+      });
 
       const { count, sub, disc, ship, total } = this.calc();
-      const rows = this.cart.length
-        ? this.cart.map((x, idx) => `
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; background:#f8fafc; border-radius:8px; flex-wrap:wrap;">
-              <div><strong>${x.name}</strong> — ${this.money(x.price)} × ${x.qty} = <strong>${this.money(x.price * x.qty)}</strong></div>
-              <div style="display:flex; gap:6px; align-items:center;">
-                <button type="button" onclick="window.store.qty(${idx}, -1)" style="width:28px; height:28px; cursor:pointer; font-weight:800;">-</button>
-                <span style="font-weight:800;">${x.qty}</span>
-                <button type="button" onclick="window.store.qty(${idx}, 1)" style="width:28px; height:28px; cursor:pointer; font-weight:800;">+</button>
-                <button type="button" onclick="window.store.del(${idx})" style="background:#fee2e2; color:#b91c1c; border:none; border-radius:6px; padding:5px 9px; font-weight:700; cursor:pointer;">حذف</button>
+      const after = sub - disc;
+      const left = Math.max(0, FREE_SHIPPING_MIN - after);
+      const allOn = this.cart.length && this.cart.every(x => x.sel !== false);
+
+      const rows = this.cart.map((x, i) => {
+        const colors = colorsOf(x.id);
+        if (!x.color) x.color = colors[0][0];
+        return `
+          <div style="display:flex; gap:10px; background:#fff; padding:12px; border-bottom:1px solid #eee;">
+            <input type="checkbox" ${x.sel !== false ? 'checked' : ''} onchange="window.store.toggle(${i})" style="width:20px; height:20px; accent-color:#000; align-self:center;">
+            <img src="${x.img}" alt="" style="width:90px; height:118px; object-fit:cover; background:#f4f4f4;">
+            <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:8px;">
+              <div style="display:flex; gap:6px; justify-content:space-between;">
+                <div style="font-size:0.85rem; color:#222; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${x.name}</div>
+                <button type="button" onclick="window.store.del(${i})" aria-label="حذف" style="border:none; background:none; cursor:pointer;">🗑</button>
+              </div>
+              <select onchange="window.store.setColor(${i}, this.value)" style="align-self:flex-start; border:none; background:#f4f4f4; padding:4px 8px; font-family:inherit; font-size:0.78rem;">
+                ${colors.map(c => `<option ${c[0] === x.color ? 'selected' : ''}>${c[0]}</option>`).join('')}
+              </select>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:auto;">
+                <strong style="color:#fa6338;">${this.money(x.price)}</strong>
+                <div style="display:flex; align-items:center; border:1px solid #ddd;">
+                  <button type="button" onclick="window.store.qty(${i}, -1)" style="width:28px; height:26px; border:none; background:#fff; cursor:pointer;">−</button>
+                  <span style="min-width:28px; text-align:center; font-size:0.85rem;">${x.qty}</span>
+                  <button type="button" onclick="window.store.qty(${i}, 1)" style="width:28px; height:26px; border:none; background:#fff; cursor:pointer;">+</button>
+                </div>
               </div>
             </div>
-          `).join('')
-        : '<div style="color:#64748b; font-size:0.92rem;">السلة فارغة — اضغطي "أضف للسلة" أو "اطلب الآن" على أي منتج.</div>';
+          </div>`;
+      }).join('');
 
       box.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <div style="font-weight:900; font-size:1.05rem; color:#0f172a;">السلة (${count})</div>
-          <div style="font-size:0.9rem;">
-            الفرعي: <strong>${this.money(sub)}</strong>
-            ${disc > 0 ? ` | الخصم: <strong style="color:#15803d;">-${this.money(disc)}</strong>` : ''}
-            | التوصيل: <strong>${ship === 0 ? 'مجاني' : this.money(ship)}</strong>
-            | الإجمالي: <strong>${this.money(total)}</strong>
+        <div style="width:100%; max-width:440px; height:100%; display:flex; flex-direction:column; background:#f6f6f6;">
+          <div style="display:flex; justify-content:space-between; align-items:center; background:#fff; padding:14px 16px;">
+            <strong>سلة التسوق (${allCount})</strong>
+            <button type="button" onclick="window.store.closeCart()" style="border:none; background:none; font-size:1.2rem; cursor:pointer;">✕</button>
           </div>
-        </div>
-        <div style="display:grid; gap:6px; margin-bottom:12px;">${rows}</div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <input type="text" id="livePromoInput" value="${this.promo ? this.promo.code : ''}" placeholder="كود الخصم (مثال: ELEGANCE20)" style="flex:1; min-width:180px; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px;">
-          <button type="button" onclick="window.store.applyCode(document.getElementById('livePromoInput').value)" style="padding:8px 14px; border:none; border-radius:8px; background:#334155; color:#fff; font-weight:800; cursor:pointer;">تطبيق الكود</button>
-          <button type="button" onclick="window.store.openPay()" style="padding:9px 18px; border:none; border-radius:8px; background:#0f172a; color:#fff; font-weight:800; cursor:pointer;">إتمام الدفع</button>
-        </div>
-      `;
+          <div style="background:#fff7ec; padding:9px 16px; font-size:0.8rem;">
+            🚚 ${left ? `ضيف بقيمة <b style="color:#fa6338;">${this.money(left)}</b> لتحصل على توصيل مجاني` : 'مبروك! التوصيل مجاني'}
+            <div style="height:4px; background:#eee; margin-top:6px;"><div style="height:4px; background:#fa6338; width:${Math.min(100, after / FREE_SHIPPING_MIN * 100)}%;"></div></div>
+          </div>
+          <div style="flex:1; overflow-y:auto;">${rows || '<div style="text-align:center; padding:60px 20px; color:#777;">🛒<br>سلتك فارغة</div>'}</div>
+          <div style="background:#fff; border-top:1px solid #eee; padding:10px 14px;">
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
+              <input type="text" id="livePromoInput" value="${this.promo ? this.promo.code : ''}" placeholder="كود الخصم" style="flex:1; min-width:0; padding:8px; border:1px solid #ddd;">
+              <button type="button" onclick="window.store.applyCode(document.getElementById('livePromoInput').value)" style="border:1px solid #000; background:#fff; padding:8px 14px; cursor:pointer;">تطبيق</button>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+              <label style="font-size:0.85rem; display:flex; gap:6px; align-items:center;"><input type="checkbox" ${allOn ? 'checked' : ''} onchange="window.store.toggleAll(this.checked)" style="width:20px; height:20px; accent-color:#000;">الكل</label>
+              <div style="margin-inline-start:auto; text-align:left;">
+                <strong style="color:#fa6338; font-size:1.05rem;">${this.money(total)}</strong>
+                <div style="font-size:0.7rem; color:#777;">${disc ? `وفرت ${this.money(disc)} · ` : ''}${ship ? `شامل التوصيل ${this.money(ship)}` : 'توصيل مجاني'}</div>
+              </div>
+              <button type="button" onclick="window.store.openPay()" style="border:none; background:#000; color:#fff; font-weight:800; padding:12px 20px; cursor:pointer;">إتمام الطلب (${count})</button>
+            </div>
+          </div>
+        </div>`;
     }
 
     openPay() {
-      if (!this.cart.length) {
-        alert('السلة فارغة! أضيفي منتجاً أولاً.');
+      if (!this.selected().length) {
+        alert('اختار قطعة واحدة على الأقل');
         return;
       }
 
@@ -369,7 +455,7 @@
       }
 
       const { sub, disc, ship, total } = this.calc();
-      const summary = this.cart.map(x => `<div style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px dashed #e2e8f0; font-size:0.88rem;"><span>${x.name} × ${x.qty}</span><strong>${this.money(x.price * x.qty)}</strong></div>`).join('');
+      const summary = this.selected().map(x => `<div style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px dashed #e2e8f0; font-size:0.88rem;"><span>${x.name} (${x.color}) × ${x.qty}</span><strong>${this.money(x.price * x.qty)}</strong></div>`).join('');
 
       modal.innerHTML = `
         <div id="livePayCard" style="background:#fff; width:100%; max-width:480px; border-radius:14px; padding:20px; position:relative; max-height:92vh; overflow-y:auto;">
@@ -440,7 +526,7 @@
               name, phone, address,
               method: this.method,
               code: this.promo ? this.promo.code : null,
-              items: this.cart.map(x => ({ id: x.id, qty: x.qty }))
+              items: this.selected().map(x => ({ id: x.id, color: x.color, qty: x.qty }))
             })
           });
           const data = await res.json();
@@ -451,7 +537,7 @@
           alert('ما قدرنا نحفظ الطلب، جرّب مرة ثانية');
           return;
         }
-        this.cart = [];
+        this.cart = this.cart.filter(x => x.sel === false);
         this.promo = null;
         this.save();
         this.drawCart();
@@ -507,4 +593,64 @@
   } else {
     store.start();
   }
+})();
+
+// ===== مساعد الزباين =====
+(function () {
+  const history = [];
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'position:fixed; bottom:18px; left:18px; z-index:9000; direction:rtl; text-align:right; font-family:inherit;';
+  wrap.innerHTML = `
+    <div id="aiPanel" style="display:none; flex-direction:column; width:min(320px, calc(100vw - 36px)); height:420px; max-height:70vh; background:#fff; color:#0f172a; border:1px solid #cbd5e1; border-radius:14px; overflow:hidden; margin-bottom:10px; box-shadow:0 10px 30px rgba(0,0,0,0.2);">
+      <div style="background:#0f172a; color:#fff; padding:12px; font-weight:800;">مساعد ELEGANCE ✨</div>
+      <div id="aiMsgs" style="flex:1; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:8px; font-size:0.88rem;"></div>
+      <form id="aiForm" style="display:flex; gap:6px; padding:8px; border-top:1px solid #eee;">
+        <input id="aiInput" maxlength="500" placeholder="اسأل عن اللبس أو التوصيل..." style="flex:1; min-width:0; padding:8px; border:1px solid #cbd5e1; border-radius:8px;">
+        <button style="border:none; background:#0f172a; color:#fff; border-radius:8px; padding:8px 12px; cursor:pointer;">إرسال</button>
+      </form>
+    </div>
+    <button type="button" id="aiToggle" aria-label="المساعد" style="width:56px; height:56px; border-radius:50%; border:none; background:#0f172a; color:#fff; font-size:1.5rem; cursor:pointer;">💬</button>`;
+  document.body.appendChild(wrap);
+
+  const $ = id => document.getElementById(id);
+  const say = (text, mine) => {
+    const el = document.createElement('div');
+    el.textContent = text;
+    el.style.cssText = `padding:8px 10px; border-radius:10px; max-width:85%; white-space:pre-wrap; align-self:${mine ? 'flex-start' : 'flex-end'}; background:${mine ? '#e2e8f0' : '#fef3c7'};`;
+    $('aiMsgs').appendChild(el);
+    $('aiMsgs').scrollTop = $('aiMsgs').scrollHeight;
+    return el;
+  };
+  say('أهلاً! كيف بقدر أساعدك؟', false);
+
+  $('aiToggle').onclick = () => {
+    $('aiPanel').style.display = $('aiPanel').style.display === 'none' ? 'flex' : 'none';
+  };
+
+  let busy = false;
+  $('aiForm').onsubmit = async e => {
+    e.preventDefault();
+    const text = $('aiInput').value.trim();
+    if (!text || busy) return;
+    busy = true;
+    $('aiInput').value = '';
+    say(text, true);
+    history.push({ role: 'user', text });
+    const waiting = say('...', false);
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: history.slice(-7) })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error('chat failed');
+      waiting.textContent = data.reply;
+      history.push({ role: 'model', text: data.reply });
+    } catch (err) {
+      history.pop();
+      waiting.textContent = 'المساعد مش متاح هلا، جرّب بعد شوي.';
+    }
+    busy = false;
+  };
 })();
