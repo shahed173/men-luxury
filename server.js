@@ -14,6 +14,19 @@ app.use('/css', express.static(path.join(__dirname, 'css')));
 app.use('/js', express.static(path.join(__dirname, 'js')));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 
+// إشعار واتساب لصاحب المحل عبر CallMeBot
+async function notify(text) {
+  const { CALLMEBOT_PHONE: phone, CALLMEBOT_APIKEY: apikey } = process.env;
+  if (!phone || !apikey) return;
+  try {
+    const query = new URLSearchParams({ phone, text, apikey });
+    const r = await fetch(`https://api.callmebot.com/whatsapp.php?${query}`);
+    if (!r.ok) console.error('CallMeBot status', r.status);
+  } catch (err) {
+    console.error('CallMeBot failed', err.message);
+  }
+}
+
 app.post('/api/orders', async (req, res) => {
   try {
     const { name, phone, address, method, code, items } = req.body || {};
@@ -29,6 +42,7 @@ app.post('/api/orders', async (req, res) => {
       'INSERT INTO orders (name, phone, address, method, items, total) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
       [name, phone, address, method, JSON.stringify(items), total.toFixed(2)]
     );
+    notify(`طلب جديد رقم ${result.rows[0].id}\nالاسم: ${name}\nالهاتف: ${phone}\nالمبلغ: ${total.toFixed(2)} دينار`);
     res.json({ success: true, id: result.rows[0].id, total });
   } catch (err) {
     console.error(err);
@@ -40,6 +54,12 @@ app.post('/api/orders', async (req, res) => {
 const SHOP_INFO = `أنت مساعد محل ELEGANCE للأواعي الرجالية. رد باللهجة الأردنية وباختصار.
 احكي بس عن المحل ومنتجاته وتنسيق اللبس، وما تخترع منتجات أو أسعار أو معلومات.
 التوصيل 5 دنانير، ومجاني للطلبات من 50 دينار وفوق. الدفع كاش.
+كود الخصم: ELEGANCE20 بيعطي خصم 20%. الزبون بيكتبه بخانة كود الخصم بالسلة وبيضغط تطبيق.
+الألوان المتوفرة حسب القطعة: بتظهر كدوائر تحت صورتها بالموقع.
+طريقة الطلب: ضيف القطعة للسلة، اضغط إتمام الطلب، وعبّي الاسم والتلفون والعنوان.
+إذا ما بتعرف الجواب ، قول إنك مش متأكد وإنه يتواصل مع المحل، وما تقول "ما في".
+مدة التوصيل داخل الأردن: 24 إلى 48 ساعة.
+الاستبدال والاسترجاع: خلال 14 يوم من الاستلام.
 المنتجات:
 - بدلة توكسيدو ملكية سوداء فاخرة: 240 دينار، مقاسات M, L, XL, XXL
 - بدلة كلاسيكية زرقاء كحلية: 185 دينار، مقاسات S, M, L, XL
