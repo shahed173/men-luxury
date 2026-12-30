@@ -27,27 +27,6 @@
     { id: 12, name: 'ساعة كرونوغراف فضية فاخرة', cat: 'إكسسوارات', sizes: ['S', 'M', 'L', 'XL', 'XXL'], price: 175, img: 'https://images.unsplash.com/photo-1522312346375-d1a52e2b99b3?auto=format&fit=crop&w=800&q=80', desc: 'تصميم معدني متين يضيف لمسة فخامة لإطلالتك.' }
   ];
 
-  // لونين لكل قطعة: [الاسم، كود اللون]
-  const C = { black:['أسود','#111111'], navy:['كحلي','#1e2a4a'], gray:['رمادي','#8a8f98'], white:['أبيض','#ffffff'], blue:['سماوي','#8ec5e8'], beige:['بيج','#d8c3a0'], brown:['بني','#6b4226'], silver:['فضي','#c9ccd1'] };
-  const COLORS = { 1:['black','navy'], 2:['navy','gray'], 3:['gray','black'], 4:['navy','black'], 5:['white','blue'], 6:['blue','white'], 7:['beige','white'], 8:['black','white'], 9:['navy','beige'], 10:['gray','black'], 11:['black','brown'], 12:['silver','black'] };
-  const colorsOf = id => (COLORS[id] || ['black','white']).map(k => C[k]);
-
-  // اللون الأول = الصورة الأصلية، الثاني = رسمة توضيحية بنفس اللون
-  const picture = (p, color) => {
-    const list = colorsOf(p.id);
-    const i = list.findIndex(c => c[0] === color);
-    if (i < 1) return p.img;
-    const fill = list[i][1];
-    const line = '#64748b';
-    let shape;
-    if (p.id <= 4) shape = `<path d="M70 55 L120 40 L150 90 L180 40 L230 55 L265 200 L228 208 L215 130 L215 300 L85 300 L85 130 L72 208 L35 200 Z"/><path d="M120 40 L150 180 L180 40" fill="none"/>`;
-    else if (p.id <= 8) shape = `<path d="M95 55 L125 42 L150 65 L175 42 L205 55 L262 115 L232 145 L212 122 L212 290 L88 290 L88 122 L68 145 L38 115 Z"/><path d="M150 65 L150 290" fill="none"/>`;
-    else if (p.id <= 10) shape = `<path d="M95 40 L205 40 L228 305 L172 305 L150 130 L128 305 L72 305 Z"/><path d="M95 62 L205 62" fill="none"/>`;
-    else shape = `<rect x="122" y="30" width="56" height="280" rx="14"/><circle cx="150" cy="170" r="65"/><path d="M150 130 L150 170 L180 185" fill="none"/>`;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 340"><rect width="300" height="340" fill="#e9edf2"/><g fill="${fill}" stroke="${line}" stroke-width="3" stroke-linejoin="round">${shape}</g></svg>`;
-    return 'data:image/svg+xml,' + encodeURIComponent(svg);
-  };
-
   // الساعات ما إلها مقاسات
   const sizesOf = id => (id > 10 ? [] : (ITEMS.find(x => x.id === Number(id)) || { sizes: [] }).sizes);
 
@@ -59,7 +38,6 @@
       this.category = 'all';
       this.size = null;
       this.maxPrice = 350;
-      this.picked = {};
       this.pickedSize = {};
       try { this.favs = JSON.parse(localStorage.getItem('favs')) || []; } catch (e) { this.favs = []; }
       try { this.cart = JSON.parse(localStorage.getItem('store_cart_v1') || '[]') || []; } catch (_) {}
@@ -195,7 +173,7 @@
 
     setItemSize(i, size) {
       const item = this.cart[i];
-      const twin = this.cart.find(x => x !== item && x.id === item.id && x.color === item.color && x.size === size);
+      const twin = this.cart.find(x => x !== item && x.id === item.id && x.size === size);
       if (twin) { twin.qty += item.qty; this.cart.splice(i, 1); }
       else item.size = size;
       this.save();
@@ -251,24 +229,18 @@
         </div>`;
     }
 
-    pickColor(id, i) {
-      this.picked[id] = i;
-      this.drawProducts();
-    }
-
     add(id, open = true) {
       const p = ITEMS.find(x => Number(x.id) === Number(id));
       if (!p) return;
-      const color = colorsOf(p.id)[this.picked[p.id] || 0][0];
       const size = sizesOf(p.id).length ? this.pickedSize[p.id] : '';
       if (size === undefined) {
         alert('اختار المقاس من تحت القطعة أول');
         document.getElementById(`sizes-${p.id}`)?.scrollIntoView({ block: 'center' });
         return false;
       }
-      const found = this.cart.find(x => Number(x.id) === Number(p.id) && x.color === color && x.size === size);
+      const found = this.cart.find(x => Number(x.id) === Number(p.id) && x.size === size);
       if (found) { found.qty += 1; found.sel = true; }
-      else this.cart.push({ id: p.id, name: p.name, price: p.price, img: p.img, color, size, qty: 1, sel: true });
+      else this.cart.push({ id: p.id, name: p.name, price: p.price, img: p.img, size, qty: 1, sel: true });
       this.save();
       this.drawCart();
       if (open) this.openCart();
@@ -294,15 +266,6 @@
 
     toggleAll(on) {
       this.cart.forEach(x => { x.sel = on; });
-      this.save();
-      this.drawCart();
-    }
-
-    setColor(i, color) {
-      const item = this.cart[i];
-      const twin = this.cart.find(x => x !== item && x.id === item.id && x.color === color);
-      if (twin) { twin.qty += item.qty; this.cart.splice(i, 1); }
-      else item.color = color;
       this.save();
       this.drawCart();
     }
@@ -431,7 +394,7 @@
 
       grid.innerHTML = list.map(p => `
         <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px; box-shadow:0 4px 14px rgba(15,23,42,0.05); text-align:right;">
-          <img src="${picture(p, colorsOf(p.id)[this.picked[p.id] || 0][0])}" alt="${p.name}" style="width:100%; height:220px; object-fit:${this.picked[p.id] ? 'contain' : 'cover'}; border-radius:8px; background:#f8fafc;">
+          <img src="${p.img}" alt="${p.name}" style="width:100%; height:220px; object-fit:cover; border-radius:8px; background:#f8fafc;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <span style="font-size:0.78rem; color:#b45309; font-weight:800;">${p.cat}</span>
             <button type="button" aria-label="المفضلة" onclick="window.store.toggleFav(${p.id})" style="border:none; background:none; cursor:pointer; font-size:1.4rem; color:#e11d48;">${this.favs.includes(p.id) ? '♥' : '♡'}</button>
@@ -439,10 +402,6 @@
           <div style="font-size:1rem; font-weight:900; color:#0f172a;">${p.name}</div>
           <div style="font-size:0.86rem; color:#475569;">${p.desc}</div>
           <div style="font-size:1.05rem; font-weight:900; color:#0f172a;">${this.money(p.price)}</div>
-          <div style="display:flex; gap:8px; align-items:center;">
-            ${colorsOf(p.id).map((c, i) => `<button type="button" title="${c[0]}" onclick="window.store.pickColor(${p.id}, ${i})" style="width:26px; height:26px; border-radius:50%; cursor:pointer; background:${c[1]}; border:1px solid #94a3b8; outline:${(this.picked[p.id] || 0) === i ? '2px solid #0f172a' : 'none'}; outline-offset:2px;"></button>`).join('')}
-            <span style="font-size:0.82rem; color:#475569;">${colorsOf(p.id)[this.picked[p.id] || 0][0]}</span>
-          </div>
           <div id="sizes-${p.id}" style="display:flex; flex-wrap:wrap; gap:6px;">
             ${sizesOf(p.id).map(z => `<button type="button" onclick="window.store.pickSize(${p.id}, '${z}')" style="min-width:36px; padding:4px 8px; border-radius:6px; cursor:pointer; border:1px solid #94a3b8; background:${this.pickedSize[p.id] === z ? '#0f172a' : '#fff'}; color:${this.pickedSize[p.id] === z ? '#fff' : '#0f172a'};">${z}</button>`).join('')}
           </div>
@@ -482,20 +441,15 @@
       const allOn = this.cart.length && this.cart.every(x => x.sel !== false);
 
       const rows = this.cart.map((x, i) => {
-        const colors = colorsOf(x.id);
-        if (!x.color) x.color = colors[0][0];
         return `
           <div style="display:flex; gap:10px; background:#fff; padding:12px; border-bottom:1px solid #eee;">
             <input type="checkbox" ${x.sel !== false ? 'checked' : ''} onchange="window.store.toggle(${i})" style="width:20px; height:20px; accent-color:#000; align-self:center;">
-            <img src="${picture(x, x.color)}" alt="" style="width:90px; height:118px; object-fit:cover; background:#f4f4f4;">
+            <img src="${x.img}" alt="" style="width:90px; height:118px; object-fit:cover; background:#f4f4f4;">
             <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:8px;">
               <div style="display:flex; gap:6px; justify-content:space-between;">
                 <div style="font-size:0.85rem; color:#222; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${x.name}</div>
                 <button type="button" onclick="window.store.del(${i})" aria-label="حذف" style="border:none; background:none; cursor:pointer;">🗑</button>
               </div>
-              <select onchange="window.store.setColor(${i}, this.value)" style="align-self:flex-start; border:none; background:#f4f4f4; padding:4px 8px; font-family:inherit; font-size:0.78rem;">
-                ${colors.map(c => `<option ${c[0] === x.color ? 'selected' : ''}>${c[0]}</option>`).join('')}
-              </select>
               ${sizesOf(x.id).length ? `<select onchange="window.store.setItemSize(${i}, this.value)" style="align-self:flex-start; border:none; background:#f4f4f4; padding:4px 8px; font-family:inherit; font-size:0.78rem;">
                 ${x.size ? '' : '<option selected disabled>اختار المقاس</option>'}
                 ${sizesOf(x.id).map(z => `<option ${z === x.size ? 'selected' : ''}>${z}</option>`).join('')}
@@ -560,7 +514,7 @@
       }
 
       const { sub, disc, ship, total } = this.calc();
-      const summary = this.selected().map(x => `<div style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px dashed #e2e8f0; font-size:0.88rem;"><span>${x.name} (${x.color}${x.size ? '، ' + x.size : ''}) × ${x.qty}</span><strong>${this.money(x.price * x.qty)}</strong></div>`).join('');
+      const summary = this.selected().map(x => `<div style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px dashed #e2e8f0; font-size:0.88rem;"><span>${x.name}${x.size ? ' (' + x.size + ')' : ''} × ${x.qty}</span><strong>${this.money(x.price * x.qty)}</strong></div>`).join('');
 
       modal.innerHTML = `
         <div id="livePayCard" style="background:#fff; width:100%; max-width:480px; border-radius:14px; padding:20px; position:relative; max-height:92vh; overflow-y:auto;">
@@ -631,7 +585,7 @@
               name, phone, address,
               method: this.method,
               code: this.promo ? this.promo.code : null,
-              items: this.selected().map(x => ({ id: x.id, color: x.color, size: x.size, qty: x.qty }))
+              items: this.selected().map(x => ({ id: x.id, size: x.size, qty: x.qty }))
             })
           });
           const data = await res.json();
