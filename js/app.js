@@ -538,21 +538,16 @@
 
             <div>
               <div style="font-weight:800; font-size:0.88rem; margin-bottom:6px;">طريقة الدفع:</div>
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
                 <button type="button" id="mCash" onclick="window.store.setMethod('كاش')" style="padding:9px; border-radius:8px; border:2px solid ${this.method === 'كاش' ? '#0f172a' : '#cbd5e1'}; background:${this.method === 'كاش' ? '#f1f5f9' : '#fff'}; font-weight:800; cursor:pointer;">كاش</button>
+                <button type="button" id="mCliq" onclick="window.store.setMethod('كليك')" style="padding:9px; border-radius:8px; border:2px solid ${this.method === 'كليك' ? '#0f172a' : '#cbd5e1'}; background:${this.method === 'كليك' ? '#f1f5f9' : '#fff'}; font-weight:800; cursor:pointer;">كليك</button>
                 <button type="button" id="mVisa" onclick="window.store.setMethod('فيزا')" style="padding:9px; border-radius:8px; border:2px solid ${this.method === 'فيزا' ? '#0f172a' : '#cbd5e1'}; background:${this.method === 'فيزا' ? '#f1f5f9' : '#fff'}; font-weight:800; cursor:pointer;">فيزا</button>
               </div>
             </div>
 
-            <div id="visaBox" style="display:${this.method === 'فيزا' ? 'grid' : 'none'}; gap:8px; background:#f8fafc; padding:10px; border-radius:8px;">
-              <input type="text" id="vNum" placeholder="رقم بطاقة الفيزا" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px;">
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                <input type="text" id="vExp" placeholder="MM/YY" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px;">
-                <input type="password" id="vCvv" placeholder="CVV" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px;">
-              </div>
-            </div>
+            <div id="payNote" style="display:${this.method === 'كاش' ? 'none' : 'block'}; background:#f8fafc; padding:10px; border-radius:8px; font-size:0.85rem;">ما رح ينسحب أي مبلغ هلا. المحل بيتواصل معك على رقمك لترتيب الدفع.</div>
 
-            <button type="submit" style="padding:11px; border:none; border-radius:8px; background:#0f172a; color:#fff; font-weight:800; font-size:1rem; cursor:pointer;">تأكيد الدفع</button>
+            <button type="submit" style="padding:11px; border:none; border-radius:8px; background:#0f172a; color:#fff; font-weight:800; font-size:1rem; cursor:pointer;">تأكيد الطلب</button>
           </form>
         </div>
       `;
@@ -565,14 +560,6 @@
         const phone = document.getElementById('payPhone').value.trim();
         const address = document.getElementById('payAddress').value.trim();
         if (!name || !phone || !address) return;
-
-        if (this.method === 'فيزا') {
-          const vNum = (document.getElementById('vNum').value || '').replace(/\s+/g, '');
-          if (vNum.length < 10) {
-            alert('أدخلي رقم بطاقة الفيزا أولاً');
-            return;
-          }
-        }
 
         const btn = e.target.querySelector('button[type="submit"]');
         btn.disabled = true;
@@ -617,16 +604,14 @@
 
     setMethod(m) {
       this.method = m;
-      const c = document.getElementById('mCash');
-      const v = document.getElementById('mVisa');
-      const vb = document.getElementById('visaBox');
-      if (c && v) {
-        c.style.border = `2px solid ${m === 'كاش' ? '#0f172a' : '#cbd5e1'}`;
-        c.style.background = m === 'كاش' ? '#f1f5f9' : '#fff';
-        v.style.border = `2px solid ${m === 'فيزا' ? '#0f172a' : '#cbd5e1'}`;
-        v.style.background = m === 'فيزا' ? '#f1f5f9' : '#fff';
-      }
-      if (vb) vb.style.display = m === 'فيزا' ? 'grid' : 'none';
+      [['mCash', 'كاش'], ['mCliq', 'كليك'], ['mVisa', 'فيزا']].forEach(([id, name]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.style.border = `2px solid ${m === name ? '#0f172a' : '#cbd5e1'}`;
+        el.style.background = m === name ? '#f1f5f9' : '#fff';
+      });
+      const note = document.getElementById('payNote');
+      if (note) note.style.display = m === 'كاش' ? 'none' : 'block';
     }
 
     start() {
