@@ -1550,3 +1550,19 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* ===== توافق الموبايل ===== */
+html, body { max-width: 100%; overflow-x: hidden; }
+img { max-width: 100%; }
+@media (max-width: 600px) {
+  .navbar { gap: 6px; padding-inline: 10px; }
+  .navbar button { width: 36px; height: 36px; min-width: 36px; }
+  .nav-actions, .header-actions { gap: 4px; }
+  .brand-logo { gap: 6px; min-width: 0; }
+  .brand-logo .brand-icon { width: 34px; height: 34px; }
+  .brand-name { font-size: 1.05rem; }
+  .brand-name .sub { display: none; }
+  .catalog-layout, .shop-layout { grid-template-columns: minmax(0, 1fr) !important; }
+  #aiToggle { width: 48px !important; height: 48px !important; }
+  input, select, textarea { font-size: 16px !important; }
+}
