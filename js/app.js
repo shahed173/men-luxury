@@ -30,6 +30,7 @@
   // صورة حقيقية من images/رقم-القطعة.jpg، وإذا مش موجودة بتبين الرسمة
   const drawings = {};
   const links = {
+    107: 'https://images.pexels.com/photos/16069736/pexels-photo-16069736.jpeg?auto=compress&w=600',
     110: 'https://images.pexels.com/photos/27691953/pexels-photo-27691953/free-photo-of-a-man-in-a-suit-tying-his-shoes.jpeg?auto=compress&w=600',
     111: 'https://images.pexels.com/photos/6765524/pexels-photo-6765524.jpeg?auto=compress&w=600',
     112: 'https://images.pexels.com/photos/8147433/pexels-photo-8147433.jpeg?auto=compress&w=600'
