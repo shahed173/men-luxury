@@ -51,7 +51,7 @@
         <li><a href="#catalog" class="nav-link" onclick="event.preventDefault(); window.app && typeof window.app.setCategory === 'function' ? window.app.setCategory('suits') : (window.__pendingCategory = 'suits'); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });">بدلات رسمية</a></li>
         <li><a href="#catalog" class="nav-link" onclick="event.preventDefault(); window.app && typeof window.app.setCategory === 'function' ? window.app.setCategory('shirts') : (window.__pendingCategory = 'shirts'); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });">قمصان فاخرة</a></li>
         <li><a href="#catalog" class="nav-link" onclick="event.preventDefault(); window.app && typeof window.app.setCategory === 'function' ? window.app.setCategory('pants') : (window.__pendingCategory = 'pants'); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });">بناطيل</a></li>
-        <li><a href="#catalog" class="nav-link" onclick="event.preventDefault(); window.app && typeof window.app.setCategory === 'function' ? window.app.setCategory('accessories') : (window.__pendingCategory = 'accessories'); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });">إكسسوارات</a></li>
+        <li><a href="#catalog" class="nav-link" onclick="event.preventDefault(); window.app && typeof window.app.setCategory === 'function' ? window.app.setCategory('shoes') : (window.__pendingCategory = 'shoes'); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });">أحذية</a></li>
       </ul>
 
       <!-- Navbar Action Buttons -->
@@ -207,12 +207,12 @@
         </div>
       </div>
 
-      <!-- 4. Accessories -->
-      <div class="category-card" onclick="window.app && typeof window.app.setCategory === 'function' ? window.app.setCategory('accessories') : (window.__pendingCategory = 'accessories'); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });">
-        <img src="https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=800&q=80" alt="إكسسوارات رجالية" />
+      <!-- 4. Shoes -->
+      <div class="category-card" onclick="window.app && typeof window.app.setCategory === 'function' ? window.app.setCategory('shoes') : (window.__pendingCategory = 'shoes'); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });">
+        <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20300%20340%22%3E%3Crect%20width%3D%22300%22%20height%3D%22340%22%20fill%3D%22%23e9edf2%22/%3E%3Cg%20fill%3D%22%236b4226%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M40%20165%20Q45%20135%2075%20140%20L125%20150%20Q150%20185%20190%20185%20Q260%20195%20268%20225%20L268%20238%20L40%20238%20Z%22/%3E%3Cpath%20d%3D%22M40%20238%20L268%20238%20L265%20254%20L215%20254%20L205%20245%20L95%20245%20L90%20256%20L40%20256%20Z%22%20fill%3D%22%233a2a1c%22/%3E%3Cpath%20d%3D%22M128%20158%20L150%20145%20M143%20172%20L166%20158%20M162%20182%20L184%20169%22%20fill%3D%22none%22/%3E%3C/g%3E%3C/svg%3E" alt="أحذية رجالية" />
         <div class="category-overlay">
-          <h3>إكسسوارات وأحزمة وساعات</h3>
-          <p>تفاصيل تصنع الفارق وتكمل هيبة مظهرك</p>
+          <h3>أحذية رجالية</h3>
+          <p>رسمية وسنيكرز لكل مناسبة</p>
         </div>
       </div>
     </div>
@@ -275,7 +275,7 @@
       <button type="button" class="tab-btn catalog-tab-btn" data-cat="suits">بدلات رسمية</button>
       <button type="button" class="tab-btn catalog-tab-btn" data-cat="shirts">قمصان فاخرة</button>
       <button type="button" class="tab-btn catalog-tab-btn" data-cat="pants">بناطيل رجالية</button>
-      <button type="button" class="tab-btn catalog-tab-btn" data-cat="accessories">إكسسوارات وساعات</button>
+      <button type="button" class="tab-btn catalog-tab-btn" data-cat="shoes">أحذية رجالية</button>
     </div>
 
     <div class="catalog-layout">
@@ -304,8 +304,8 @@
               <span>بناطيل رجالية</span>
               <i class="fa-solid fa-chevron-left" style="font-size:0.75rem;"></i>
             </li>
-            <li class="filter-item" data-cat="accessories">
-              <span>إكسسوارات وساعات</span>
+            <li class="filter-item" data-cat="shoes">
+              <span>أحذية رجالية</span>
               <i class="fa-solid fa-chevron-left" style="font-size:0.75rem;"></i>
             </li>
           </ul>
