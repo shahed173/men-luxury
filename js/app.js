@@ -718,3 +718,56 @@
     busy = false;
   };
 })();
+
+// ===== قائمة الموبايل وزر الحساب =====
+(function () {
+  const userBtn = document.getElementById('userBtn');
+
+  const openAccount = () => {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem('my_info')) || {}; } catch (e) {}
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; padding:16px; z-index:99999; direction:rtl; text-align:right;';
+    box.innerHTML = `
+      <form style="width:100%; max-width:360px; background:#fff; color:#0f172a; border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:10px;">
+        <strong>معلوماتي للتوصيل</strong>
+        <small>بتنحفظ على هذا الجهاز بس، وبتتعبى لحالها وقت الطلب.</small>
+        <input name="n" placeholder="الاسم" style="padding:9px; border:1px solid #cbd5e1; border-radius:8px; font-size:16px;">
+        <input name="p" type="tel" placeholder="رقم التلفون" style="padding:9px; border:1px solid #cbd5e1; border-radius:8px; font-size:16px;">
+        <input name="a" placeholder="العنوان" style="padding:9px; border:1px solid #cbd5e1; border-radius:8px; font-size:16px;">
+        <button style="border:none; background:#0f172a; color:#fff; padding:10px; border-radius:8px; cursor:pointer;">حفظ</button>
+        <button type="button" name="x" style="border:none; background:none; cursor:pointer;">إغلاق</button>
+      </form>`;
+    const f = box.querySelector('form');
+    f.elements.n.value = saved.n || '';
+    f.elements.p.value = saved.p || '';
+    f.elements.a.value = saved.a || '';
+    f.elements.x.onclick = () => box.remove();
+    f.onsubmit = e => {
+      e.preventDefault();
+      try { localStorage.setItem('my_info', JSON.stringify({ n: f.elements.n.value, p: f.elements.p.value, a: f.elements.a.value })); } catch (err) {}
+      box.remove();
+    };
+    document.body.appendChild(box);
+  };
+  if (userBtn) userBtn.onclick = openAccount;
+
+  // روابط الأقسام بالقائمة
+  window.app = { setCategory: cat => window.store.setCategory(cat) };
+  document.querySelectorAll('.nav-links a').forEach(a => {
+    a.addEventListener('click', () => document.querySelector('.nav-links').classList.remove('active'));
+  });
+
+  // تعبئة نموذج الطلب بالمعلومات المحفوظة
+  const openPay = window.store.openPay.bind(window.store);
+  window.store.openPay = () => {
+    openPay();
+    try {
+      const saved = JSON.parse(localStorage.getItem('my_info')) || {};
+      [['payName', saved.n], ['payPhone', saved.p], ['payAddress', saved.a]].forEach(([id, v]) => {
+        const el = document.getElementById(id);
+        if (el && v && !el.value) el.value = v;
+      });
+    } catch (e) {}
+  };
+})();
