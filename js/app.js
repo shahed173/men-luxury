@@ -680,7 +680,7 @@
   const say = (text, mine) => {
     const el = document.createElement('div');
     el.textContent = text;
-    el.style.cssText = `padding:8px 10px; border-radius:10px; max-width:85%; white-space:pre-wrap; align-self:${mine ? 'flex-start' : 'flex-end'}; background:${mine ? '#e2e8f0' : '#fef3c7'};`;
+    el.style.cssText = `padding:8px 10px; border-radius:10px; max-width:85%; white-space:pre-wrap; overflow-wrap:anywhere; flex-shrink:0; align-self:${mine ? 'flex-start' : 'flex-end'}; background:${mine ? '#e2e8f0' : '#fef3c7'};`;
     $('aiMsgs').appendChild(el);
     $('aiMsgs').scrollTop = $('aiMsgs').scrollHeight;
     return el;
